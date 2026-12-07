@@ -1,0 +1,46 @@
+# Two containers:
+#   postgres -> holds our data warehouse (database "shopdb") and Airflow's own bookkeeping (database "airflow")
+#   airflow  -> the orchestrator: scheduler + web UI in one process ("airflow standalone")
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: de
+      POSTGRES_PASSWORD: de
+      POSTGRES_DB: shopdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./postgres-init:/docker-entrypoint-initdb.d   # creates the "airflow" database on first start
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U de -d shopdb"]
+      interval: 5s
+      retries: 10
+
+  airflow:
+    image: apache/airflow:3.1.8
+    command: standalone
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      # Airflow keeps its own records (runs, task states) in Postgres
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://de:de@postgres:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      # Classroom demo: no login screen, everyone is admin. Never do this in production.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+      # Look for new/changed DAG files every 15 seconds
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "15"
+      # The connection our DAGs use to reach the warehouse (conn_id = "shopdb")
+      AIRFLOW_CONN_SHOPDB: postgresql://de:de@postgres:5432/shopdb
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./data:/opt/airflow/data
+
+volumes:
+  pgdata:
