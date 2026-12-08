@@ -1,6 +1,6 @@
 {
   "name": "Data Engineering Demo (Postgres + Airflow)",
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
 
   // Airflow + Postgres need some memory: ask Codespaces for a 4-core / 8 GB machine.
   "hostRequirements": { "cpus": 4, "memory": "8gb" },
