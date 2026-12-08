@@ -9,8 +9,6 @@ services:
       POSTGRES_USER: de
       POSTGRES_PASSWORD: de
       POSTGRES_DB: shopdb
-    ports:
-      - "5432:5432"
     volumes:
       - ./postgres-init:/docker-entrypoint-initdb.d   # creates the "airflow" database on first start
       - pgdata:/var/lib/postgresql/data
@@ -32,6 +30,11 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://de:de@postgres:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      # The public address of the web page (set by start.sh). In Codespaces this is the
+      # https://...-8080.app.github.dev address; without it the login redirect is refused.
+      AIRFLOW__API__BASE_URL: ${AIRFLOW_BASE_URL:-http://localhost:8080}
+      # Tasks talk to Airflow from inside the container, so they must use localhost
+      AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://localhost:8080/execution/
       # Classroom demo: no login screen, everyone is admin. Never do this in production.
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
       # Look for new/changed DAG files every 15 seconds
